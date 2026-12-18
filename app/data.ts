@@ -5,8 +5,8 @@ export const live = !!process.env.NEXT_PUBLIC_SITE_URL;
 export const news = "https://hn.rednet.cn/content/646043/63/16331593.html";
 export const nav = [
   ["/", "首页"],
-  ["/learning/", "活动研学"],
   ["/technology/", "农业科技"],
+  ["/learning/", "活动研学"],
   ["/#cases", "实践案例"],
   ["/about/", "关于我们"],
 ];
@@ -25,7 +25,6 @@ export type PageInfo = {
   title: string;
   tag: string;
   desc: string;
-  img: string;
   blocks: string[][];
   links: string[];
 };
@@ -48,9 +47,8 @@ const tech = [
 export const pages: Record<string, PageInfo> = {
   learning: {
     title: "活动研学",
-    tag: "Field Education",
-    img: "learning",
-    desc: "从韶山的红色文旅到姜畲的农事体验，跟着农时走进田间，带一份自己的观察记录回到课堂。",
+    tag: "农文旅与劳动教育",
+    desc: "红色文旅、农事体验与高校劳动实践。",
     blocks: [
       [
         "学校与团体",
@@ -65,25 +63,23 @@ export const pages: Record<string, PageInfo> = {
   },
   technology: {
     title: "农业科技",
-    tag: "Field Technology",
-    img: "technology",
-    desc: "两次巡田之间，田里发生了什么？从地下的探头到手中的趋势图，追踪一条环境记录。",
+    tag: "田间环境监测",
+    desc: "田间终端定时采集气象与土壤数据，农场管理人员可在手机上查看变化趋势。",
     blocks: [
       [
         "气象与土壤双路采集",
         "气象盒与土壤探头分别接入采集终端。实验室已完成双路通信测试，现场能力需结合实际设备和布点确认。",
       ],
       [
-        "让数据回到田间",
+        "异常复查",
         "结合种植阶段、天气和设备状态，安排现场复测。每条记录保留采样时间，避免把失联误判为环境变化。",
       ],
     ],
     links: tech,
   },
   "learning/labor": {
-    title: "一块田，一个学年",
+    title: "认养田学年劳动实践",
     tag: "高校劳动实践 · 课程设计示例",
-    img: "learning",
     desc: "同一块田，在不同季节留给学生不同的任务。通过轮换劳动、持续观察和返校总结，把一次下田延伸到一个学年。",
     blocks: [
       [
@@ -104,7 +100,6 @@ export const pages: Record<string, PageInfo> = {
   "learning/family": {
     title: "一家人的田野观察课",
     tag: "亲子与社区 · 活动示例",
-    img: "learning",
     desc: "和家人一起辨认叶片、观察土壤、了解作物从田间到餐桌的过程。具体内容随季节和接待条件调整。",
     blocks: [
       [
@@ -119,10 +114,9 @@ export const pages: Record<string, PageInfo> = {
     links: ["learning", "services/adoption", "cases/jiangshe"],
   },
   "learning/field-class": {
-    title: "雨后，土壤里的水去哪了？",
+    title: "土壤水分监测实践课",
     tag: "智慧农业研学 · 90 分钟课程示例",
-    img: "learning",
-    desc: "把土壤含水率变成一堂可观察、可记录、可讨论的田间科学课。每组完成一张测点观察卡。",
+    desc: "分组观察雨后不同垄位的土壤，读取探头数据，绘制含水率曲线。每组完成一张测点观察卡。",
     blocks: [
       [
         "00–30 分钟　提出猜想",
@@ -141,9 +135,8 @@ export const pages: Record<string, PageInfo> = {
   },
   "cases/shaoshan": {
     title: "韶山 · 红色文旅实践",
-    tag: "实践回顾　/　2025",
-    img: "field",
-    desc: "据项目组活动汇总，2025 年团队在韶山开展了 3 场红色文旅活动。",
+    tag: "实践回顾 · 2025",
+    desc: "2025 年，团队在韶山开展了 3 场红色文旅活动。",
     blocks: [
       [
         "从家乡故事到田间生活",
@@ -158,9 +151,8 @@ export const pages: Record<string, PageInfo> = {
   },
   "cases/jiangshe": {
     title: "姜畲 · 我在姜畲有丘田",
-    tag: "实践回顾　/　2025–2026",
-    img: "field",
-    desc: "在湘潭市雨湖区姜畲镇，农耕体验、研学实践和城乡家庭通过一块田建立联系。",
+    tag: "实践回顾 · 2025–2026",
+    desc: "团队在湘潭市雨湖区姜畲镇开展农事研学，参与“我在姜畲有丘田”项目合作。",
     blocks: [
       [
         "2025　农文旅研学",
@@ -179,8 +171,7 @@ export const pages: Record<string, PageInfo> = {
   },
   "technology/terminal": {
     title: "田间数据采集终端",
-    tag: "硬件研发　/　V10 结构示意",
-    img: "technology",
+    tag: "硬件研发 · V10 结构示意",
     desc: "气象盒和土壤探头分别接入主控板，终端定时读取九项环境参数，通过蜂窝网络提交记录。",
     blocks: [
       [
@@ -199,9 +190,8 @@ export const pages: Record<string, PageInfo> = {
     links: ["technology", "guides/nine-metrics", "solutions/smart-farm"],
   },
   "technology/monitoring": {
-    title: "农场与家庭的两种视角",
-    tag: "环境监测　/　移动端",
-    img: "technology",
+    title: "农场管理与家庭查询",
+    tag: "环境监测 · 移动端",
     desc: "农场管理者关注设备状态和异常复查，认养家庭关心作物近况和管护过程。",
     blocks: [
       [
@@ -217,9 +207,8 @@ export const pages: Record<string, PageInfo> = {
   },
   "solutions/smart-farm": {
     title: "近郊农场监测部署",
-    tag: "智慧农场　/　实施路线",
-    img: "technology",
-    desc: "先勘察场地，再确定布点、供电与复测流程。让每个测点的读数都有明确的适用范围。",
+    tag: "智慧农场 · 实施路线",
+    desc: "先勘察场地，再确定布点、供电与复测流程。记录每个测点对应的区域。",
     blocks: [
       [
         "01　现场勘察",
@@ -238,25 +227,23 @@ export const pages: Record<string, PageInfo> = {
   },
   "guides/nine-metrics": {
     title: "田间监测的九项指标",
-    tag: "技术手册　/　01",
-    img: "technology",
+    tag: "技术手册 · 01",
     desc: "气象盒采集五项空气与光照指标，土壤探头采集四项地下环境指标。",
     blocks: [
       [
-        "读懂测点的边界",
+        "测点与校准条件",
         "同一块田里的土质和灌水条件也会不同。解读土壤数据前，应先确认探头埋深、土质和校准条件。",
       ],
       [
-        "哪些结论不能直接推出？",
+        "读数的适用范围",
         "电导率受含水率等因素影响，不能直接换算为施肥量。当前九项实测指标不包含氮、磷、钾。",
       ],
     ],
     links: ["guides/missing-data", "learning/field-class", "technology"],
   },
   "guides/missing-data": {
-    title: "断线时，含水率是零吗？",
-    tag: "技术手册　/　02",
-    img: "technology",
+    title: "传感器断线与缺测记录",
+    tag: "技术手册 · 02",
     desc: "探头断线意味着没有可用读数。折线应该留空，保留上次有效采样的时间。",
     blocks: [
       [
@@ -264,7 +251,7 @@ export const pages: Record<string, PageInfo> = {
         "08:00 读数为 23.8 %VWC，08:10 探头失联，08:20 读数为 24.1 %VWC。中间时刻没有有效数据，不能补零或跨缺口连线。",
       ],
       [
-        "现场如何复查？",
+        "现场复查步骤",
         "核实设备在线状态、探头连接和采样时间，恢复后用新的有效读数对照现场复测记录。历史缺口仍然保留。",
       ],
     ],
@@ -272,8 +259,7 @@ export const pages: Record<string, PageInfo> = {
   },
   "services/adoption": {
     title: "认养一块田",
-    tag: "田园服务　/　地块认养",
-    img: "field",
+    tag: "田园服务 · 地块认养",
     desc: "到场参加当季劳动，或与农场约定日常管护。每一块认养田都需要说清位置、期限与参与方式。",
     blocks: [
       [
@@ -281,7 +267,7 @@ export const pages: Record<string, PageInfo> = {
         "到场劳动需结合天气和作物阶段预约。远程了解田间变化时，以实际提供的管护记录与授权范围为准。",
       ],
       [
-        "咨询前需要了解什么？",
+        "认养前的准备",
         "请提前确认种植品类、现场管护内容、到访安排和收获分配。家庭年费配送方案尚在验证，当前不提供线上购买。",
       ],
     ],
@@ -289,8 +275,7 @@ export const pages: Record<string, PageInfo> = {
   },
   about: {
     title: "关于垄上田园",
-    tag: "About Longshang",
-    img: "field",
+    tag: "团队介绍",
     desc: "垄上田园源起于湘潭大学。我们把田间设备研发、农场服务与研学活动放在同一片土地上实践。",
     blocks: [
       [
@@ -306,8 +291,7 @@ export const pages: Record<string, PageInfo> = {
   },
   contact: {
     title: "联系合作",
-    tag: "Get in touch",
-    img: "field",
+    tag: "研学与农业科技",
     desc: "告诉我们你希望组织的活动，或农场想解决的具体问题。",
     blocks: [],
     links: ["learning", "technology"],

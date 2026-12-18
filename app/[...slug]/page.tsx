@@ -1,6 +1,6 @@
 import { pages, metrics, news, host, isTech } from "../data";
 import { Contact, Experience } from "../Experience";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 type Params = { params: Promise<{ slug: string[] }> };
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -88,27 +88,29 @@ export default async function Detail({ params }: Params) {
         )}
         {k !== "contact" && (
           <div className="actions">
-            <a className="pill dark" href={"/contact/?topic=" + parent}>
+            <a
+              className="pill dark"
+              href={k === "about" ? "/contact/" : "/contact/?topic=" + parent}
+            >
               {tech
                 ? "预约技术演示"
                 : k === "about"
                   ? "联系合作"
                   : "咨询团体研学"}
-              <ArrowUpRight size={17} />
             </a>
             {!experience && k !== "about" && (
               <a className="pill" href={"/" + parent + "/"}>
-                {tech ? "体验终端拆解" : "探索四季农场"}
+                {tech ? "查看采集终端" : "查看研学行程"}
               </a>
             )}
           </div>
         )}
         <div className="more">
-          <div className="eyebrow">继续探索</div>
+          <div className="eyebrow">相关内容</div>
           {data.links.map((slug) => (
             <a key={slug} href={"/" + slug + "/"}>
               {pages[slug].title}
-              <ArrowUpRight size={20} />
+              <ChevronRight size={20} />
             </a>
           ))}
         </div>

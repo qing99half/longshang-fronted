@@ -40,6 +40,14 @@ try {
     );
     assert.ok(html.includes("application/ld+json"));
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
+    for (const [, heading] of html.matchAll(/<h[1-3]\b[^>]*>(.*?)<\/h[1-3]>/gs))
+      assert.doesNotMatch(heading.replace(/<[^>]+>/g, ""), /[？?]/, url.pathname);
+    if (url.pathname === "/") {
+      const hero = html.match(/<section class="hero home">(.*?)<\/section>/s)?.[1];
+      assert.ok(hero);
+      assert.match(hero, /href="\/technology\/">农业科技<\/a>/);
+      assert.match(hero, /href="\/learning\/">活动研学<\/a>/);
+    }
     assert.match(html, /<meta name="description"/);
     assert.doesNotMatch(html, /<img\b|\.(webp|jpe?g|png)\b/i);
     for (const link of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g))

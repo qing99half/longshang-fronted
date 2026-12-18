@@ -13,7 +13,7 @@ const tours = [
   [
     [
       "出发 · 湖南湘潭",
-      "从湘潭出发，走进韶山的村落和姜畲的农田。这里是一座可旋转的示范农场。",
+      "从湘潭出发，走进韶山的村落和姜畲的农田。团队在两地开展了红色文旅与农事研学活动。",
     ],
     [
       "春播 · 认领一垄田",
@@ -21,7 +21,7 @@ const tours = [
     ],
     [
       "夏管 · 田间观察",
-      "比较向阳和背阴处的叶片与土壤。猜一猜，哪一边的水分消失得更快？",
+      "比较向阳和背阴处的叶片与土壤。用探头记录两个测点的含水率。",
     ],
     ["秋收 · 动手实践", "跟随农户辨认成熟的作物，分组体验采收、称量和分拣。"],
     [
@@ -36,7 +36,7 @@ const tours = [
   [
     [
       "巡田 · 观察间隔",
-      "天气和土壤一直在变化。在两次现场巡查之间，采集终端可以帮我们记录哪些信息？",
+      "在两次现场巡查之间，采集终端定时记录空气与土壤的变化。",
     ],
     [
       "接入 · 双路采集",
@@ -79,7 +79,7 @@ export function Experience({
   desc: string;
 }) {
   const [time, setTime] = useState(0),
-    [amount, open] = useState(0.72),
+    [amount, open] = useState(0.47),
     [offline, change] = useState(false),
     [recovered, recover] = useState(false);
   const [rain, setRain] = useState(false);
@@ -104,13 +104,21 @@ export function Experience({
   }, [presenting]);
   return (
     <>
-      <section className={presenting ? "hero study presenting" : "hero study"}>
-        <Scene
-          mode={tech ? 2 : 1}
-          focus={step}
-          amount={presenting ? [0, 0.28, 0.88, 0.66, 0.42, 0][step] : amount}
-          season={presenting ? [0, 0, 1, 2, 3, 1][step] : time}
-        />
+      <section
+        className={
+          "hero study " +
+          (tech ? "hardware" : "learning") +
+          (presenting ? " presenting" : "")
+        }
+      >
+        <div className="product">
+          <Scene
+            mode={tech ? 2 : 1}
+            focus={step}
+            amount={presenting ? [0, 0.28, 0.88, 0.66, 0.42, 0][step] : amount}
+            season={presenting ? [0, 0, 1, 2, 3, 1][step] : time}
+          />
+        </div>
         {presenting ? (
           <>
             <button
@@ -122,7 +130,7 @@ export function Experience({
             </button>
             <div className="heroText" aria-live="polite">
               <div className="eyebrow">
-                {title}　0{step + 1} / 06
+                {title}　{step + 1} / 6
               </div>
               <h1>{tour[step][0]}</h1>
               <p>{tour[step][1]}</p>
@@ -133,13 +141,13 @@ export function Experience({
                   onClick={() => setStep(step - 1)}
                 >
                   <ArrowLeft size={18} />
-                  上一幕
+                  上一页
                 </button>
                 <button
                   className="pill bright"
                   onClick={() => setStep(step === 5 ? -1 : step + 1)}
                 >
-                  {step === 5 ? "完成讲解" : "下一幕"}
+                  {step === 5 ? "完成讲解" : "下一页"}
                   <ArrowRight size={18} />
                 </button>
               </div>
@@ -148,20 +156,20 @@ export function Experience({
         ) : (
           <>
             <div className="heroText">
-              <div className="eyebrow">{tag}</div>
               <h1>{title}</h1>
               <p>{desc}</p>
               {tech ? (
-                <label>
-                  终端结构示意　·　拆解 {Math.round(amount * 100)}%
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={Math.round(amount * 100)}
-                    onChange={(e) => open(+e.target.value / 100)}
-                  />
-                </label>
+                <div className="tabs">
+                  {["整机", "半展开", "全展开"].map((label, i) => (
+                    <button
+                      key={label}
+                      aria-pressed={amount === [0, 0.47, 1][i]}
+                      onClick={() => open([0, 0.47, 1][i])}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               ) : (
                 <div className="tabs">
                   {term.map((t, i) => (
@@ -176,8 +184,7 @@ export function Experience({
                 </div>
               )}
               <a className="textLink" href="#work">
-                {tech ? "试试探头断线" : "安排一堂田间课"}{" "}
-                <ArrowUpRight size={17} />
+                {tech ? "查看异常处理演示" : "查看课程安排"}{" "}
               </a>
             </div>
             <button
@@ -186,18 +193,18 @@ export function Experience({
               onClick={() => setStep(0)}
             >
               <Presentation size={18} />
-              六幕讲解
+              演示模式
             </button>
           </>
         )}
       </section>
       <section className="wrap lab" id="work">
         <div className="eyebrow">
-          {tech ? "DATA LAB　/　模拟数据" : "FIELD TRIP　/　行程示例"}
+          {tech ? "土壤含水率 · 模拟数据" : "研学行程示例"}
         </div>
         {tech ? (
           <>
-            <h2>断线时，读数是零吗？</h2>
+            <h2>传感器异常与数据处理</h2>
             <p aria-live="polite">
               {offline
                 ? "08:10　探头断线，上次有效采样为 08:00。"
@@ -221,7 +228,7 @@ export function Experience({
                   "M36 109L132 84L240 90" +
                   (!offline && !recovered ? "L360 60" : "")
                 }
-                stroke="#c5fc83"
+                stroke="#146345"
                 fill="none"
                 strokeWidth="3"
               />
@@ -232,7 +239,7 @@ export function Experience({
                 ...(!offline && !recovered ? [[360, 60]] : []),
                 ...(recovered ? [[480, 42]] : []),
               ].map(([x, y]) => (
-                <circle key={x} cx={x} cy={y} r="5" fill="#ceff91" />
+                <circle key={x} cx={x} cy={y} r="5" fill="#146345" />
               ))}
             </svg>
             <p>

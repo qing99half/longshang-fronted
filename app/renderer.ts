@@ -1,255 +1,223 @@
 import * as T from "three";
-import { field, terminal, seeded } from "./Botany";
-export type SceneState = {
-  amount: number;
-  pause: boolean;
-  reset: number;
-  focus: number;
-};
-export function mount(
-  canvas: HTMLCanvasElement,
-  mode: number,
-  season: number,
-  state: SceneState,
-) {
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { terminal } from "./Botany";
+import { rice } from "./Rice";
+type Options = { current: { season: number; amount?: number; focus: number } };
+const clamp = T.MathUtils.clamp;
+
+function disposeMesh(root: T.Group) {
+  root.traverse((obj) => {
+    if (obj instanceof T.Mesh) {
+      obj.geometry.dispose();
+      obj.material.dispose();
+      if (obj instanceof T.InstancedMesh) obj.dispose();
+    }
+  });
+}
+export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
   const renderer = new T.WebGLRenderer({
-    canvas,
+    canvas: el,
     alpha: true,
     antialias: true,
     powerPreference: "high-performance",
   });
+  const device = mode === 2,
+    hero = mode === 0;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(35, 1, 0.1, 100);
-  const model = mode === 2 ? terminal() : field(mode === 1, season);
+    camera = new T.PerspectiveCamera(41.112, 1, 0.1, 80);
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let env: T.WebGLRenderTarget | undefined;
+  let model: ReturnType<typeof rice> | ReturnType<typeof terminal> = device
+    ? terminal()
+    : rice(el.clientWidth / el.clientHeight, hero);
   scene.add(model.root);
-  const sun = new T.DirectionalLight(0xfffbca, 2.9);
-  sun.position.set(4, 7, 1);
-  const rim = new T.DirectionalLight(0xc1ffa8, 3);
-  rim.position.set(-5, 2, -4);
-  scene.add(sun, rim, new T.HemisphereLight(0xe8fff7, 0x917557, 1.55));
-  const rand = seeded(89),
-    dust: number[] = [];
-  for (let i = 0; i < 850; i++)
-    dust.push((rand() - 0.5) * 17, (rand() - 0.5) * 8, (rand() - 0.6) * 10);
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.Float32BufferAttribute(dust, 3));
-  const stars = new T.Points(
-    geometry,
-    new T.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-      uniforms: { clock: { value: 0 } },
-      vertexShader: `uniform float clock;
- varying float op;void main(){vec3 p=position;
- p.y+=.22*sin(clock+p.x*3.); p.x+=.2*cos(clock*.5+p.y);
- op=.5+.5*sin(position.y*20.+clock*1.7);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=1.+op*5.;}`,
-      fragmentShader: `varying float op;void main(){float d=distance(vec2(.5),gl_PointCoord);gl_FragColor=vec4(.79,1.,.36,pow(max(0.,1.-d*2.),2.)*op);}`,
-    }),
-  );
-  scene.add(stars);
-  const orbits = new T.Group();
-  scene.add(orbits);
-  for (let i = 0; i < 3; i++) {
-    const points: T.Vector3[] = [];
-    for (let j = 0; j <= 180; j++) {
-      const a = (j * Math.PI) / 90,
-        r = 2.35 + i * 0.27;
-      points.push(new T.Vector3(r * Math.cos(a), 0, r * Math.sin(a)));
-    }
-    const path = new T.Line(
-      new T.BufferGeometry().setFromPoints(points),
-      new T.LineBasicMaterial({
-        color: 0xcbff8b,
-        transparent: true,
-        opacity: [0.4, 0.17, 0.22][i],
-      }),
-    );
-    path.rotation.z = [0.09, 0.12, -0.22][i];
-    path.position.y = [-0.34, -0.34, -0.25][i];
-    orbits.add(path);
-    for (let k = 0; k < 3; k++) {
-      const bead = new T.Mesh(
-        new T.SphereGeometry(k === 1 ? 0.032 : 0.019, 10, 8),
-        new T.MeshBasicMaterial({ color: 0xe1ffa9 }),
-      );
-      bead.position.copy(points[15 + 60 * k + i * 14]);
-      path.add(bead);
-    }
+  if (device) {
+    const generator = new T.PMREMGenerator(renderer),
+      room = new RoomEnvironment();
+    env = generator.fromScene(room, 0.04);
+    room.dispose();
+    generator.dispose();
+    scene.environment = env.texture;
+    scene.environmentIntensity = 0.51;
+    const light = new T.DirectionalLight(0xfffdee, 1.15);
+    light.position.set(-3, 6, 4);
+    const rim = new T.DirectionalLight(0xe2eeff, 2.1);
+    rim.position.set(3, 2, -4);
+    scene.add(light, rim);
   }
-  // Moving contours extend beneath the subject, independently of the orbit camera.
-  const waves = new T.Group();
-  scene.add(waves);
-  const lines: number[] = [];
-  for (let j = 0; j < 44; j++)
-    for (let i = 0; i < 110; i++)
-      for (let k = 0; k < 2; k++) {
-        const x = (i + k - 55) * 0.23,
-          z = (j - 22) * 0.22;
-        lines.push(
-          x,
-          -2.38 +
-            0.28 * Math.sin(x * 1.3 + z * 0.46) +
-            0.36 * Math.sin(z * 0.91 - x * 0.63),
-          z,
-        );
-      }
-  const wg = new T.BufferGeometry();
-  wg.setAttribute("position", new T.Float32BufferAttribute(lines, 3));
-  waves.add(
-    new T.LineSegments(
-      wg,
-      new T.LineBasicMaterial({
-        color: 0x8bdf88,
-        transparent: true,
-        opacity: 0.103,
-      }),
-    ),
-  );
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let width = 0,
-    height = 0,
-    frame = 0,
+  let width = el.clientWidth,
+    height = el.clientHeight,
+    ratio = Math.min(devicePixelRatio, width < 760 ? 1.55 : 1.65),
+    quality = 0;
+  let frame = 0,
+    elapsed = 0,
+    last = 0,
+    visible = true,
+    dirty = true,
     drag = false,
     bx = 0,
     by = 0,
-    mx = 0,
-    my = 0,
-    yaw = mode === 2 ? -0.55 : 0,
-    pitch = 0,
-    elapsed = 0,
-    prev = 0,
-    open = state.amount,
-    visible = true,
-    lastReset = state.reset;
-  let ratio = Math.min(devicePixelRatio, innerWidth < 800 ? 1.45 : 1.65),
-    slow = 0,
-    baseSize = 1,
-    zoom = 1,
+    rx = 0,
+    ry = 0,
+    mouseX = 0,
+    mouseY = 0,
+    exposure = options.current.amount ?? 0.28,
+    view = 0,
     scroll = 0;
+  let lastOpts = options.current;
   function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    if (!width || !height) return;
+    const w = el.clientWidth,
+      h = el.clientHeight;
+    if (!w || !h) return;
+    if (!device && Math.abs(width / height - w / h) > 0.06) {
+      scene.remove(model.root);
+      disposeMesh(model.root);
+      model = rice(w / h, hero);
+      scene.add(model.root);
+    }
+    width = w;
+    height = h;
     renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    camera.aspect = width / height;
-    const compact = width < 760,
-      offset = compact ? 0 : -width * 0.207;
-    camera.position.set(0, mode === 1 ? 4.7 : mode === 2 ? 4.4 : 2.52, 8.8);
-    camera.lookAt(0, mode === 1 ? -0.44 : 0.07, 0);
-    camera.setViewOffset(
-      width,
-      height,
-      offset,
-      compact ? height * 0.01 : 0,
-      width,
-      height,
-    );
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    baseSize = compact
-      ? Math.min(0.71, (width / height) * 1.06)
-      : Math.min(0.97, (width / height) * 0.58);
-    model.root.scale.setScalar(baseSize);
-    orbits.scale.setScalar(baseSize);
+    dirty = true;
   }
-  const ob = new ResizeObserver(resize);
-  ob.observe(canvas);
+  const ro = new ResizeObserver(resize);
+  ro.observe(el);
   resize();
+  const io = new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    dirty = true;
+  });
+  io.observe(el);
+  function move(e: PointerEvent) {
+    const b = el.getBoundingClientRect();
+    mouseX = (e.clientX - b.left) / width - 0.5;
+    mouseY = (e.clientY - b.top) / height - 0.5;
+    if (drag && device) {
+      ry += (e.clientX - bx) * 0.009;
+      rx = clamp(rx + (e.clientY - by) * 0.006, -0.75, 0.75);
+      bx = e.clientX;
+      by = e.clientY;
+      dirty = true;
+    }
+  }
   function start(e: PointerEvent) {
+    if (!device) return;
     drag = true;
     bx = e.clientX;
     by = e.clientY;
-    canvas.setPointerCapture(e.pointerId);
-  }
-  function move(e: PointerEvent) {
-    const bounds = canvas.getBoundingClientRect();
-    mx = (e.clientX - bounds.left) / width - 0.5;
-    my = (e.clientY - bounds.top) / height - 0.5;
-    if (drag) {
-      yaw += (e.clientX - bx) * 0.011;
-      pitch = T.MathUtils.clamp(pitch + (e.clientY - by) * 0.007, -0.64, 0.92);
-      bx = e.clientX;
-      by = e.clientY;
-    }
+    el.setPointerCapture(e.pointerId);
   }
   const end = () => {
     drag = false;
   };
-  canvas.addEventListener("pointerdown", start);
-  canvas.addEventListener("pointermove", move);
-  canvas.addEventListener("lostpointercapture", end);
-  const io = new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-  });
-  io.observe(canvas);
+  const reset = () => {
+    rx = ry = 0;
+    dirty = true;
+  };
+  const changed = () => {
+    dirty = true;
+  };
+  el.addEventListener("pointermove", move);
+  el.addEventListener("pointerdown", start);
+  el.addEventListener("lostpointercapture", end);
+  el.addEventListener("dblclick", reset);
+  motion.addEventListener("change", changed);
   function draw(t: number) {
     frame = requestAnimationFrame(draw);
-    if (!visible || document.hidden) return;
-    const dt = t - prev;
-    if (dt < (innerWidth < 760 ? 31 : 15)) return;
-    prev = t;
-    if (dt > 39 && dt < 300 && ++slow > 30 && ratio > 0.84) {
-      ratio *= 0.8;
+    if (document.hidden || !visible) return;
+    const step = t - last;
+    if (step < 1000 / (width < 760 ? 30 : 48) - 1) return;
+    const state = options.current,
+      reduced = motion.matches;
+    if (reduced && !dirty && lastOpts === state) return;
+    dirty = false;
+    lastOpts = state;
+    last = t;
+    if (step > 50 && step < 300 && ratio > 1 && ++quality > 21) {
+      ratio = Math.max(0.9, ratio * 0.8);
       resize();
-      slow = 0;
+      quality = 0;
     }
-    if (lastReset !== state.reset) {
-      lastReset = state.reset;
-      pitch = 0;
-      yaw = mode === 2 ? -0.55 : 0;
-      mx = my = 0;
+    if (!reduced) elapsed += Math.min(0.065, step / 1000);
+    const b = el.getBoundingClientRect();
+    const progress = clamp(
+      (innerHeight - b.top) / (innerHeight + height),
+      0,
+      1,
+    );
+    const f = state.focus;
+    const shift = reduced || f >= 0 ? 0 : progress - 0.5;
+    scroll += (shift - scroll) * 0.13;
+    const target =
+      state.amount ??
+      (reduced
+        ? 0.46
+        : Math.sin(Math.PI * clamp((progress - 0.22) * 1.65, 0, 1)) * 0.86);
+    exposure += (target - exposure) * (reduced ? 1 : 0.1);
+    if (device) {
+      camera.position.set(0, 0, 8);
+      const turn = f < 0 ? 0 : [0, 0.47, -0.41, 0.55, -0.66, 0][f];
+      const tilt = f < 0 ? 0 : [0, -0.18, -0.16, 0.41, 0.18, 0][f];
+      model.root.rotation.order = "YXZ";
+      model.root.rotation.y +=
+        (ry -
+          0.52 +
+          turn +
+          scroll * 1.63 +
+          (reduced ? 0 : mouseX * 0.14 + Math.sin(elapsed * 0.54) * 0.055) -
+          model.root.rotation.y) *
+        (reduced ? 1 : 0.09);
+      model.root.rotation.x +=
+        (rx +
+          0.66 +
+          tilt +
+          scroll * 0.19 +
+          (reduced ? 0 : mouseY * 0.11) -
+          model.root.rotation.x) *
+        (reduced ? 1 : 0.1);
+      model.root.rotation.z = -0.085;
+      const scale =
+        Math.min(1.49, 1.44 * camera.aspect) * (1.04 - 0.18 * exposure);
+      model.root.scale.setScalar(scale);
+      model.frame(elapsed, exposure);
+    } else {
+      const season = state.season;
+      view +=
+        ((hero
+          ? 0
+          : state.amount === undefined
+            ? clamp((progress - 0.28) * 2.5, 0, 1)
+            : [0, 0.15, 1, 0.69][season]) -
+          view) *
+        (reduced ? 1 : 0.047);
+      if ("hand" in model)
+        model.hand.value.set(
+          reduced ? 90 : mouseX * 6 * camera.aspect,
+          -mouseY * 6,
+        );
+      camera.position.set(reduced ? 0 : mouseX * 0.085, 0, 8 - scroll * 0.58);
+      model.root.position.y =
+        (hero ? -0.12 : 0.0) +
+        (state.amount === undefined ? 0 : [-0.18, -0.1, 0.0, -0.3][season]);
+      model.frame(elapsed, view);
     }
-    if (!reduce && !state.pause) elapsed += Math.min(0.05, dt / 1000);
-    const s = elapsed;
-    if (!reduce && !state.pause)
-      scroll = Math.min(1, Math.max(0, window.scrollY / height));
-    const focus = state.focus;
-    if (focus >= 0) scroll = 0;
-    const turn = focus < 0 ? 0 : [0, 0.46, -0.26, 0.48, -0.22, 0][focus];
-    const tilt = focus < 0 ? 0 : [0, 0.32, 0.08, 0.48, 0.21, 0][focus];
-    zoom +=
-      ((focus < 0 ? 1 : [0.93, 1.06, 1.01, 1.14, 1.04, 0.9][focus]) - zoom) *
-      (reduce ? 1 : 0.09);
-    model.root.scale.setScalar(baseSize * zoom * (1 + scroll * 0.14));
-    model.root.rotation.y +=
-      (yaw +
-        turn +
-        scroll * 0.9 +
-        (reduce ? 0 : mx * 0.24 + Math.sin(s * 0.43) * 0.14) -
-        model.root.rotation.y) *
-      (reduce ? 1 : 0.105);
-    model.root.rotation.x +=
-      (pitch +
-        tilt +
-        scroll * 0.22 +
-        (reduce ? 0 : my * 0.15) -
-        model.root.rotation.x) *
-      (reduce ? 1 : 0.1);
-    model.root.position.y = Math.sin(s * 1.07) * 0.056;
-    orbits.rotation.y = s * 0.15;
-    stars.material.uniforms.clock.value = s;
-    waves.position.x = 0.36 * Math.sin(s * 0.58);
-    open += (state.amount - open) * (reduce ? 1 : 0.1);
-    model.frame(s, open);
     renderer.render(scene, camera);
   }
-  draw(performance.now());
+  frame = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(frame);
-    ob.disconnect();
+    ro.disconnect();
     io.disconnect();
-    canvas.removeEventListener("pointerdown", start);
-    canvas.removeEventListener("pointermove", move);
-    canvas.removeEventListener("lostpointercapture", end);
-    scene.traverse((o) => {
-      if (o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points) {
-        o.geometry.dispose();
-        o.material.dispose();
-        if (o instanceof T.InstancedMesh) o.dispose();
-      }
-    });
+    el.removeEventListener("pointermove", move);
+    el.removeEventListener("pointerdown", start);
+    el.removeEventListener("lostpointercapture", end);
+    el.removeEventListener("dblclick", reset);
+    motion.removeEventListener("change", changed);
+    disposeMesh(model.root);
+    env?.dispose();
     renderer.dispose();
   };
 }

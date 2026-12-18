@@ -1,5 +1,5 @@
-import { Hero } from "./Hero";
-import { ArrowUpRight, ArrowRight, Sprout, Cpu, MapPin } from "lucide-react";
+import { Hero, Film } from "./Hero";
+import Scene from "./Scene";
 import { host, cases, pages } from "./data";
 export const metadata = { alternates: { canonical: "/" } };
 export default function Home() {
@@ -29,51 +29,83 @@ export default function Home() {
         }}
       />
       <Hero />
-      <section className="wrap" id="explore">
-        <div className="eyebrow">01　/　EXPLORE</div>
-        <h2>一片田野，两种探索</h2>
-        <div className="duo">
-          {["learning", "technology"].map((slug, index) => (
-            <a key={slug} className="feature" href={"/" + slug + "/"}>
-              {index ? <Cpu /> : <Sprout />}
-              <small>{pages[slug].tag}</small>
-              <h3>
-                {pages[slug].title}
-                <ArrowUpRight />
-              </h3>
-              <p>{pages[slug].desc}</p>
-              <strong>
-                {index ? "拆解田间采集终端" : "探索四季农场"}{" "}
-                <ArrowRight size={18} />
-              </strong>
-            </a>
+
+      <section className="showcase hardware">
+        <div>
+          <h2>田间数据采集终端</h2>
+          <p>一台终端，记录九项气象与土壤指标。</p>
+          <div className="links">
+            <a href="/technology/">了解农业科技</a>
+            <a href="/guides/nine-metrics/">查看监测指标</a>
+          </div>
+        </div>
+        <div className="product">
+          <Scene mode={2} />
+        </div>
+        <small>设备结构示意</small>
+      </section>
+      <section className="showcase learning">
+        <Scene mode={1} />
+        <div>
+          <h2>活动研学</h2>
+          <p>红色文旅、劳动教育与农事体验</p>
+          <div className="links">
+            <a href="/learning/">查看活动</a>
+            <a href="/learning/field-class/">查看课程示例</a>
+          </div>
+        </div>
+      </section>
+      <section className="wrap results">
+        <h2>项目实践</h2>
+        <dl>
+          {[
+            ["4", "场", "2025 年文旅与研学活动"],
+            ["100", "余人次", "2025 年活动参与人次"],
+            ["9", "项", "环境监测指标"],
+            ["2", "路", "气象盒与土壤探头接入"],
+          ].map(([n, u, label]) => (
+            <div key={n}>
+              <dt>{label}</dt>
+              <dd>
+                {n}
+                <span>{u}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="wrap cases" id="cases">
+        <h2>实践案例</h2>
+        <div className="caseList">
+          {cases.map((slug, i) => (
+            <article key={slug}>
+              <small>湖南 · {i ? "湘潭" : "韶山"}</small>
+              <h3>{i ? "我在姜畲有丘田" : "韶山红色文旅"}</h3>
+              <p>
+                {i
+                  ? "2026 年 9 月，团队与姜农发公司签约，围绕研学实践、客源组织和农产品产销对接开展合作。"
+                  : pages[slug].desc}
+              </p>
+              <div className="links">
+                <a
+                  aria-label={i ? "查看姜畲案例" : "查看韶山案例"}
+                  href={"/" + slug + "/"}
+                >
+                  查看案例
+                </a>
+              </div>
+            </article>
           ))}
         </div>
       </section>
-      <section className="wrap cases" id="cases">
-        <div className="eyebrow">02　/　FIELD NOTES</div>
-        <h2>实践案例</h2>
-        <p>
-          2025 年，我们在韶山开展 3 场红色文旅活动，在姜畲开展 1
-          场农文旅研学活动，合计服务百余人次。
-        </p>
-        {cases.map((slug, i) => (
-          <a key={slug} href={"/" + slug + "/"}>
-            <small>
-              <MapPin size={16} /> 湖南 · {i ? "姜畲" : "韶山"}
-            </small>
-            <h3>{pages[slug].title}</h3>
-            <ArrowUpRight />
-          </a>
-        ))}
-      </section>
       <section className="wrap partner">
-        <div className="eyebrow">03　/　OPEN CLASS</div>
-        <h2>雨后，土壤里的水去哪了？</h2>
-        <p>在一堂 90 分钟的科学课里，用探头和观察卡记录雨后的土地。</p>
-        <a className="pill bright" href="/learning/field-class/">
-          查看课程示例 <ArrowUpRight size={16} />
-        </a>
+        <h2>关于垄上田园</h2>
+        <p>垄上田园源起于湘潭大学，开展农业物联网技术研发与农文旅研学服务。</p>
+        <div className="links">
+          <a href="/about/">了解团队</a>
+          <a href="/contact/">联系合作</a>
+          <Film />
+        </div>
       </section>
     </>
   );

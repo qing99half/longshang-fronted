@@ -28,7 +28,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 {name}
               </a>
             ))}
-            <a href="/contact/">联系合作 ↗</a>
+            <a href="/contact/">联系合作</a>
           </div>
           <small>© 2026 垄上田园团队　湖南 · 湘潭</small>
         </footer>
