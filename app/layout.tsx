@@ -1,6 +1,7 @@
 import "./site.css";
 import { host, live, nav } from "./data";
 import { Brand, Header } from "./header";
+import { Company } from "./Company";
 export const metadata = {
   metadataBase: new URL(host),
   title: {
@@ -14,6 +15,15 @@ export const metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="zh-CN">
+      <head>
+        <link
+          rel="preload"
+          href="/longshang-serif.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body>
         <a className="skip" href="#main">
           跳到正文
@@ -31,6 +41,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <a href="/contact/">联系合作</a>
           </div>
           <small>© 2026 垄上田园团队　湖南 · 湘潭</small>
+          <Company />
         </footer>
       </body>
     </html>

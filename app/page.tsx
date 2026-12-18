@@ -1,3 +1,4 @@
+import { company, email, phones } from "./Company";
 import { Hero, Film } from "./Hero";
 import Scene from "./Scene";
 import { host, cases, pages } from "./data";
@@ -14,6 +15,9 @@ export default function Home() {
               {
                 "@type": "Organization",
                 name: "垄上田园",
+                legalName: company,
+                email,
+                telephone: phones,
                 url: host,
                 "@id": host + "/#team",
                 description: "源起湘潭大学的农业科技与活动研学团队",

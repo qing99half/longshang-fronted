@@ -10,9 +10,79 @@ uniform vec2 hand;
 vec3 sway(vec3 p, float h){
  float breeze=.085*sin(p.x*1.14+p.z*.63+time*1.64)+.054*sin(time*2.29+p.z*1.8+p.x*.79);
  float local=exp(-.8*pow(length(hand-p.xy),2.))*sin(time*3.+p.x);
- float wave=(breeze+local*.17)*h;
+ float gust=sin(time*.81+p.x*.67+p.z*.39);
+ float ripple=sin(3.8*p.x+.8*p.z+3.6*time)*.009;
+ float wave=(breeze*(.82+.47*gust)+local*.17+ripple+.05*gust)*h;
  return p+vec3(wave,-abs(wave)*.32,.05*h*sin(time*1.4+p.z+p.x));
 }`;
+// Screen-space sky behind the geometry. Solar bloom, clouds and distant
+// ridges shift with the same slow air current as the field.
+function dawn(
+  root: T.Group,
+  uniforms: Record<string, T.IUniform>,
+  aspect: number,
+  hero: boolean,
+) {
+  const sky = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      uniforms: {
+        ...uniforms,
+        aspect: { value: aspect },
+        closeUp: { value: hero },
+      },
+      depthTest: true,
+      depthWrite: false,
+      vertexShader: `
+ varying vec2 st;
+ void main(){st=uv;gl_Position=vec4(position.xy,1.,1.);}`,
+      fragmentShader: `
+ varying vec2 st;
+ uniform float aspect,time,season;
+ uniform bool closeUp;
+ float hash(vec2 p){
+ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.0973));
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+ }
+ float noise(vec2 p){
+ vec2 a=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+ return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),mix(hash(a+vec2(0,1)),hash(a+vec2(1)),f.x),f.y);
+ }
+ float fbm(vec2 v){return .55*noise(v)+.26*noise(v*2.1)+.125*noise(v*4.3)+.065*noise(v*8.7);}
+ void main(){
+ vec2 uv=st;
+ float sunX=aspect<1.? .75:.69;
+ vec2 p=(uv-vec2(sunX,closeUp?.494:.564))*vec2(aspect,1.);
+ float d=length(p);
+ float minutes=time*.009;
+ float air=fbm(vec2(uv.x*4.*aspect+minutes,uv.y*15.+uv.x*1.4));
+ vec3 zenith=mix(vec3(.57,.744,.765),vec3(.965,.934,.84),smoothstep(-.24,1.,uv.x));
+ vec3 c=mix(vec3(1.,.876,.674),zenith,smoothstep(.42,1.12,uv.y));
+ float veil=smoothstep(.32,.78,air)*.27;
+ c=mix(c,vec3(1.,.991,.943),.26+veil+.46*exp(-15.*pow(abs(uv.y-.75),2.)-14.*pow(abs(uv.x-.49),2.)));
+ c+=vec3(.042,.016,-.017)*air;
+ if(closeUp){
+ for(int j=0;j<3;j++){
+ float i=float(j);
+ float profile=.398-i*.044+.108*pow(abs(uv.x-.5)*2.,1.6)+.112*fbm(vec2(uv.x*aspect*5.+i*32.,2.+i));
+ float haze=1.-smoothstep(.0,.09,profile-uv.y);
+ vec3 hill=mix(vec3(.25,.413,.371),vec3(1.,.92,.76),.56*haze+.18);
+ c=mix(c,hill,(.32+.17*i)*(1.-smoothstep(-.007,.007,uv.y-profile)));
+ }
+ }
+ float ray=fbm(vec2(p.x*5.-p.y*4.+minutes,p.y*2.-minutes));
+ c=mix(c,vec3(1.,.759,.346),.51*exp(-6.*d)*(.71+ray));
+ c+=vec3(.285,.258,.161)*exp(-13.*d)+vec3(.56,.48,.37)*(1.-smoothstep(.026,.031,d));
+ c+=(hash(floor(gl_FragCoord.xy))-.5)*.016;
+ gl_FragColor=vec4(c,1.);
+ }`,
+    }),
+  );
+  sky.frustumCulled = false;
+  sky.renderOrder = 10;
+  root.add(sky);
+}
 const vert =
   wind +
   `
@@ -32,16 +102,19 @@ void main(){
  float x=s.x,t=s.y;
  float rim=smoothstep(.84,1.,abs(x));
  float mid=exp(-85.*abs(x));
- float thread=sin(x*101.+t*4.)*.028+sin(x*49.)*.03+sin(x*14.)*.026;
+ float thread=(sin(x*101.+t*4.)*.012+sin(x*49.)*.014+sin(x*14.)*.02)*(1.-smoothstep(.06,.25,fwidth(x)));
  float wave=sin(t*4.5+s.z*15.+p.z);
- float v=clamp(.16+s.z*.37+t*.34+.21*wave+.13*x*smoothstep(-.25,.25,wave)+thread,0.,1.);
- vec3 shade=mix(vec3(.014,.144,.061),vec3(.24,.21,.032),season);
- vec3 sun=mix(vec3(.76,.92,.235),vec3(1.,.82,.265),season);
- vec3 c=mix(shade, sun, pow(v,1.43));
- c*=.69+.31*smoothstep(-3.4,-1.3,p.y);
- c+=vec3(.32,.3,.17)*(.56*rim+mid*.73+pow(max(0.,wave),22.)*.43);
- float haze=.91*smoothstep(1.,9.,-p.z)+.24*smoothstep(0.,7.,-p.z);
- gl_FragColor=vec4(mix(c,vec3(.968,.974,.921),min(.96,haze)),1.);
+ float v=clamp(.095+s.z*.38+t*.415+.18*wave+.19*x*smoothstep(-.25,.25,wave)+thread,0.,1.);
+ float sunSide=exp(-.12*pow(abs(p.x-1.9),2.));
+ vec3 shade=mix(vec3(.012,.097,.066),vec3(.181,.119,.034),season);
+ vec3 sun=mix(vec3(.73,.824,.238),vec3(1.,.77,.186),season);
+ vec3 c=mix(shade,sun,pow(v,1.62));
+ c*=.54+.46*smoothstep(-3.4,-1.3,p.y);
+ float lit=smoothstep(-2.3,.1,p.y)*(.34+.66*sunSide);
+ c+=vec3(.31,.24,.063)*lit*(t+.65*rim);
+ c+=vec3(.31,.28,.17)*(.36*rim+mid*.49+pow(max(0.,wave),21.)*.35);
+ float haze=.86*smoothstep(.5,9.,-p.z)+.14*smoothstep(0.,7.,-p.z);
+ gl_FragColor=vec4(mix(c,vec3(.988,.897,.66),min(.94,haze)),1.);
 }`;
 
 export function rice(aspect: number, hero: boolean) {
@@ -53,6 +126,7 @@ export function rice(aspect: number, hero: boolean) {
     time = { value: 0 },
     hand = { value: new T.Vector2(80, 80) };
   const uniforms = { time, season, hand };
+  dawn(root, uniforms, aspect, hero);
   const vertices: number[] = [],
     attr: number[] = [],
     indices: number[] = [];
@@ -157,7 +231,10 @@ export function rice(aspect: number, hero: boolean) {
  varying vec3 n, tint;
  varying vec2 uv0;
  void main(){
- vec3 q=(instanceMatrix*vec4(position,1.)).xyz;
+ vec3 kernel=position;
+ kernel.xz*=1.-.29*position.y-.17*position.y*position.y;
+ kernel.x+=.12*position.y*position.y;
+ vec3 q=(instanceMatrix*vec4(kernel,1.)).xyz;
  mat3 basis=mat3(instanceMatrix); n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
  tint=instanceColor;
  uv0=uv;
@@ -169,17 +246,19 @@ export function rice(aspect: number, hero: boolean) {
  uniform float season;
  void main(){
  vec3 v=normalize(n);
- float lit=clamp(.49+.47*dot(normalize(vec3(-.55,.82,.44)),v),0.,1.);
- float rib=.024*cos(uv0.x*44.);
- vec3 col=mix(vec3(.33,.31,.052),vec3(1.,.966,.54),lit+rib);
- col=mix(col, col*vec3(1.13,.81,.51),season);
- gl_FragColor=vec4(col*tint+vec3(.14,.14,.08)*pow(1.-abs(v.z),3.),1.);
+ float lit=clamp(.44+.55*dot(normalize(vec3(.66,.74,.22)),v),0.,1.);
+ float rib=.032*cos(uv0.x*62.83185)*sin(3.14*uv0.y);
+ float hull=smoothstep(.1,.47,uv0.y);
+ vec3 col=mix(vec3(.294,.209,.039),vec3(1.,.878,.397),lit+rib);
+ col=mix(col, col*vec3(1.15,.795,.48),season);
+ vec3 glow=vec3(.34,.26,.118)*pow(1.-abs(v.z),2.)+vec3(.17,.129,.054)*lit;
+ gl_FragColor=vec4((col*tint+glow)*(.67+.4*hull),1.);
  }`,
   });
   const grains = new T.InstancedMesh(
     new T.SphereGeometry(1, 9, 7),
     riceMat,
-    3000,
+    4800,
   );
   let total = 0;
   const stems: number[] = [],
@@ -250,10 +329,13 @@ export function rice(aspect: number, hero: boolean) {
       }
       prev = cur;
     }
+    const weight = 0.83 + 0.39 * rand(),
+      reach = 1.36 + 0.3 * rand(),
+      bow = 0.62 + 0.29 * rand();
     const arc = (t: number) =>
       new V(
-        x + dir * w * (1.45 * t - 0.34 * t * t),
-        y + w * (0.73 * t - 1.34 * t * t),
+        x + dir * w * (reach * t - 0.34 * t * t),
+        y + w * (bow * t - 1.33 * weight * t * t),
         z + w * 0.15 * Math.sin(t * 4),
       );
     for (let j = 0; j < 25; j++) {
@@ -272,7 +354,7 @@ export function rice(aspect: number, hero: boolean) {
             .add(
               new V(
                 dir * (0.46 * f + 0.17 * Math.cos(angle) * f),
-                (0.18 - t * 0.36) * f - 0.45 * f * f,
+                (0.18 - t * 0.36) * f - 0.47 * weight * f * f,
                 Math.sin(angle) * f * 0.3,
               ).multiplyScalar(w * (1.16 - t * 0.48)),
             );
@@ -282,15 +364,28 @@ export function rice(aspect: number, hero: boolean) {
           d.y -= rand() * 0.73;
           d.z += rand() * 0.85 - 0.425;
           d.normalize();
-          const l = w * (0.048 + rand() * 0.023);
+          const l = w * (0.042 + rand() * 0.034);
           const c = b.clone().addScaledVector(d, l * 0.75);
           const matrix = new T.Matrix4().compose(
             c,
             new T.Quaternion().setFromUnitVectors(axis, d),
-            new V(0.023 * w, l, 0.022 * w),
+            new V(
+              (0.017 + 0.011 * rand()) * w,
+              l,
+              (0.014 + 0.011 * rand()) * w,
+            ),
           );
           grains.setMatrixAt(total, matrix);
-          const value = 0.87 + 0.23 * rand();
+          if (rand() > 0.61) {
+            const end = c.clone().addScaledVector(d, l * 0.77);
+            rod(
+              end,
+              end.clone().addScaledVector(d, w * (0.026 + 0.078 * rand())),
+              0.0015 * w,
+              1.46,
+            );
+          }
+          const value = 0.77 + 0.35 * rand();
           grains.setColorAt(
             total++,
             new T.Color().setRGB(value, value, value * (0.75 + rand() * 0.41)),
@@ -378,7 +473,7 @@ export function rice(aspect: number, hero: boolean) {
     hand,
     frame: (t: number, progress: number) => {
       time.value = t;
-      season.value = hero ? 0.09 : progress;
+      season.value = hero ? 0.185 : progress;
       grains.visible = hero || progress > 0.42;
     },
   };
@@ -462,7 +557,7 @@ function landscape(
  void main(){
  float u=f.x,y=f.y,i=f.z;
  float grain=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*4375.5453);
- float light=smoothstep(-1.,1.,cos(u*6.+i*.28));
+ float light=smoothstep(-1.,1.,cos(u*6.+i*.28+sin(time*.42)*.08));
  vec3 mist=vec3(.987,.966,.858);
  vec3 c;
  if(i<4.5){
@@ -482,6 +577,8 @@ function landscape(
  if(mod(i,5.)<.1)c=mix(c,vec3(.994,.918,.671),smoothstep(.0,.012,y)*(1.-smoothstep(.022,.034,y)));
  c=mix(c,mist,.58*exp(-r*.214));
  }
+ float sun=exp(-4.*abs(u-.38)-.145*i);
+ c=mix(c,vec3(1.,.798,.451),sun*.52)+vec3(.265,.193,.09)*sun;
  gl_FragColor=vec4(c,1.);
  }`,
   });

@@ -1,5 +1,6 @@
 import { pages, metrics, news, host, isTech } from "../data";
 import { Contact, Experience } from "../Experience";
+import { Company } from "../Company";
 import { ChevronRight } from "lucide-react";
 type Params = { params: Promise<{ slug: string[] }> };
 export const dynamicParams = false;
@@ -48,7 +49,12 @@ export default async function Detail({ params }: Params) {
           <div className="eyebrow">{data.tag}</div>
           <h1>{data.title}</h1>
           <p>{data.desc}</p>
-          {k === "contact" && <Contact />}
+          {k === "contact" && (
+            <>
+              <Company />
+              <Contact />
+            </>
+          )}
         </section>
       )}
       <article className="wrap details">

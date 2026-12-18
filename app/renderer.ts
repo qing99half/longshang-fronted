@@ -9,6 +9,7 @@ function disposeMesh(root: T.Group) {
   root.traverse((obj) => {
     if (obj instanceof T.Mesh) {
       obj.geometry.dispose();
+      obj.material.map?.dispose();
       obj.material.dispose();
       if (obj instanceof T.InstancedMesh) obj.dispose();
     }
@@ -32,15 +33,51 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
     : rice(el.clientWidth / el.clientHeight, hero);
   scene.add(model.root);
   if (device) {
-    const generator = new T.PMREMGenerator(renderer),
-      room = new RoomEnvironment();
-    env = generator.fromScene(room, 0.04);
+    scene.environmentIntensity = 0.58;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    // Long studio strip lights create narrow reflections across the bevels.
+    const panels = [
+      [-3, 4, 2, 6, 0.73, 0xe4f4ff, 9],
+      [3, 2, -3, 5, 0.55, 0xffce86, 12],
+      [1, -2, 3, 4, 0.35, 0xe3eaff, 4],
+    ];
+    for (const [x, y, z, w, h, color, strength] of panels) {
+      const lamp = new T.Mesh(
+        new T.PlaneGeometry(w, h),
+        new T.MeshBasicMaterial({ color, side: T.DoubleSide }),
+      );
+      lamp.material.color.multiplyScalar(strength);
+      lamp.position.set(x, y, z);
+      lamp.lookAt(0, 0, 0);
+      scene.add(lamp);
+    }
+
+    const studio = new T.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    for (const obj of [...scene.children])
+      if (obj instanceof T.Mesh) room.add(obj);
+    env = studio.fromScene(room, 0.025);
     room.dispose();
-    generator.dispose();
+    studio.dispose();
     scene.environment = env.texture;
-    scene.environmentIntensity = 0.51;
-    const light = new T.DirectionalLight(0xfffdee, 1.15);
+
+    const light = new T.DirectionalLight(0xfff5dd, 2.62);
     light.position.set(-3, 6, 4);
+    light.castShadow = true;
+    light.shadow.mapSize.set(1024, 1024);
+    Object.assign(light.shadow.camera, {
+      left: -3.45,
+      right: 3.45,
+      top: 3.45,
+      bottom: -3.45,
+      near: 0.5,
+      far: 16,
+    });
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.bias = -0.00025;
+    light.shadow.normalBias = 0.012;
+    light.shadow.radius = 3;
     const rim = new T.DirectionalLight(0xe2eeff, 2.1);
     rim.position.set(3, 2, -4);
     scene.add(light, rim);
@@ -130,6 +167,7 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
     if (document.hidden || !visible) return;
     const step = t - last;
     if (step < 1000 / (width < 760 ? 30 : 48) - 1) return;
+    const first = last === 0;
     const state = options.current,
       reduced = motion.matches;
     if (reduced && !dirty && lastOpts === state) return;
@@ -150,13 +188,17 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
     );
     const f = state.focus;
     const shift = reduced || f >= 0 ? 0 : progress - 0.5;
-    scroll += (shift - scroll) * 0.13;
+    const ease = (rate: number) =>
+      first || reduced ? 1 : 1 - Math.exp(-Math.min(step, 160) * rate);
+    scroll += (shift - scroll) * ease(0.006);
     const target =
       state.amount ??
       (reduced
         ? 0.46
         : Math.sin(Math.PI * clamp((progress - 0.22) * 1.65, 0, 1)) * 0.86);
-    exposure += (target - exposure) * (reduced ? 1 : 0.1);
+    exposure +=
+      (target - exposure) *
+      (reduced ? 1 : 1 - Math.exp(-Math.min(step, 180) * 0.007));
     if (device) {
       camera.position.set(0, 0, 8);
       const turn = f < 0 ? 0 : [0, 0.47, -0.41, 0.55, -0.66, 0][f];
@@ -169,15 +211,15 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
           scroll * 1.63 +
           (reduced ? 0 : mouseX * 0.14 + Math.sin(elapsed * 0.54) * 0.055) -
           model.root.rotation.y) *
-        (reduced ? 1 : 0.09);
+        ease(0.005);
       model.root.rotation.x +=
         (rx +
-          0.66 +
+          0.74 +
           tilt +
           scroll * 0.19 +
           (reduced ? 0 : mouseY * 0.11) -
           model.root.rotation.x) *
-        (reduced ? 1 : 0.1);
+        ease(0.005);
       model.root.rotation.z = -0.085;
       const scale =
         Math.min(1.49, 1.44 * camera.aspect) * (1.04 - 0.18 * exposure);
@@ -192,7 +234,7 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
             ? clamp((progress - 0.28) * 2.5, 0, 1)
             : [0, 0.15, 1, 0.69][season]) -
           view) *
-        (reduced ? 1 : 0.047);
+        ease(0.0024);
       if ("hand" in model)
         model.hand.value.set(
           reduced ? 90 : mouseX * 6 * camera.aspect,
@@ -217,6 +259,9 @@ export function mount(el: HTMLCanvasElement, mode: number, options: Options) {
     el.removeEventListener("dblclick", reset);
     motion.removeEventListener("change", changed);
     disposeMesh(model.root);
+    scene.traverse((obj) => {
+      if (obj instanceof T.DirectionalLight) obj.shadow.dispose();
+    });
     env?.dispose();
     renderer.dispose();
   };

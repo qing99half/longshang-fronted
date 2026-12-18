@@ -41,14 +41,29 @@ try {
     assert.ok(html.includes("application/ld+json"));
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
     for (const [, heading] of html.matchAll(/<h[1-3]\b[^>]*>(.*?)<\/h[1-3]>/gs))
-      assert.doesNotMatch(heading.replace(/<[^>]+>/g, ""), /[？?]/, url.pathname);
+      assert.doesNotMatch(
+        heading.replace(/<[^>]+>/g, ""),
+        /[？?]/,
+        url.pathname,
+      );
     if (url.pathname === "/") {
-      const hero = html.match(/<section class="hero home">(.*?)<\/section>/s)?.[1];
+      const hero = html.match(
+        /<section class="hero home">(.*?)<\/section>/s,
+      )?.[1];
       assert.ok(hero);
       assert.match(hero, /href="\/technology\/">农业科技<\/a>/);
       assert.match(hero, /href="\/learning\/">活动研学<\/a>/);
     }
     assert.match(html, /<meta name="description"/);
+    assert.ok(html.includes("湘潭市文野科技有限责任公司"));
+    for (const href of [
+      "mailto:sake99love@gmail.com",
+      "tel:13165566223",
+      "tel:19044322817",
+    ]) {
+      const links = html.split('href="' + href + '"').length - 1;
+      assert.equal(links, url.pathname === "/contact/" ? 2 : 1);
+    }
     assert.doesNotMatch(html, /<img\b|\.(webp|jpe?g|png)\b/i);
     for (const link of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g))
       assert.ok(urls.has(new URL(link[1], root).pathname), link[1]);
@@ -58,6 +73,15 @@ try {
       assets.add(asset[1]);
   }
   assert.equal(titles.size, 16);
+  for (const [src, type] of [
+    ["/icon.svg", "image/svg+xml"],
+    ["/wenye.png", "image/png"],
+    ["/longshang-serif.woff2", "font/woff2"],
+  ]) {
+    const asset = await get(src);
+    assert.equal(asset.status, 200);
+    assert.equal(asset.headers.get("content-type"), type);
+  }
   for (const src of assets) {
     const r = await fetch(root + src, { method: "HEAD" });
     assert.equal(r.status, 200, src);

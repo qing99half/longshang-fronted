@@ -6,13 +6,8 @@ import { nav, isTech } from "./data";
 export function Brand() {
   return (
     <a className="brand" href="/" aria-label="垄上田园首页">
-      <svg viewBox="0 0 58 52" fill="none" width="51">
-        <g fill="currentColor">
-          <path d="M29 27C29 13 38 5 54 4c-4 14-14 21-25 23M25 24C13 24 6 18 3 8c15 0 21 7 22 16" />
-        </g>
-        <g stroke="currentColor" strokeWidth="4.4" strokeLinecap="round">
-          <path d="M4 34q23-14 45 5M12 41q14-9 29 4M23 47q5-3 10 0M37 28l16 4" />
-        </g>
+      <svg width="32" viewBox="0 0 32 32" aria-hidden="true">
+        <image href="/icon.svg" width="32" height="32" />
       </svg>
       <span>垄上田园</span>
     </a>

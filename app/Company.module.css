@@ -1,0 +1,61 @@
+.directory {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px 36px;
+  margin-top: 28px;
+  width: 100%;
+  font-style: normal;
+  font-size: 16px;
+}
+
+footer .directory {
+  margin-top: 0;
+  padding-top: 24px;
+  border-top: 1px solid #cdd2ca;
+  font-size: 14px;
+}
+
+/* Keep the supplied square artwork intact and frame its horizontal wordmark. */
+.logo {
+  width: min(224px, 100%);
+  aspect-ratio: 1144 / 222;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+}
+
+.logo span {
+  display: block;
+  content: url("/wenye.png");
+  width: 109.62%;
+  transform: translate(-4.6%, -41.6%);
+}
+
+.directory div {
+  display: flex;
+  flex: 1 1 460px;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  align-items: center;
+}
+
+.directory strong {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.directory a {
+  color: #146345;
+  line-height: 44px;
+  white-space: nowrap;
+}
+
+.directory a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .directory a[href^="mailto:"] {
+    flex-basis: 100%;
+  }
+}

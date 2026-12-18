@@ -1,8 +1,16 @@
+@font-face {
+  font-family: "Longshang Serif";
+  src: url("/longshang-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
 :root {
-  --ink: #1d1d1f;
+  --ink: #142621;
+  --display: "Longshang Serif", "Songti SC", SimSun, serif;
   --muted: #515754;
   --accent: #146345;
   --paper: #f7f7f4;
@@ -115,14 +123,13 @@ footer div,
 }
 .brand {
   gap: 8px;
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
+  font: 700 19px var(--display);
+  letter-spacing: 0.065em;
   line-height: 1;
 }
 .brand svg {
   color: var(--accent);
-  width: 30px;
+  width: 36px;
 }
 nav {
   gap: clamp(32px, 4.4vw, 78px);
@@ -161,7 +168,7 @@ footer a:hover {
   min-height: 640px;
   max-height: 1120px;
   padding-top: clamp(65px, 9.2vh, 125px);
-  background: linear-gradient(#fff 3%, #f9faf6 42%, #edeee0 70%, #c4cc9c);
+  background: linear-gradient(#e3f0eb 3%, #fff6e0 42%, #efdcad 70%, #a2aa75);
 }
 .scene {
   display: block;
@@ -182,11 +189,73 @@ footer a:hover {
 .showcase.learning .scene {
   z-index: -1;
 }
+.home h1,
+.wrap.results h2,
+.wrap.cases h2,
+.partner h2,
+.caseList h3,
+.showcase.learning h2,
+.study.learning:not(.presenting) h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  letter-spacing: 0.042em;
+}
 .home h1 {
-  font-size: clamp(66px, 6.25vw, 95px);
-  letter-spacing: 0.015em;
-  line-height: 1.14;
-  font-weight: 600;
+  font-size: clamp(72px, 7.45vw, 123px);
+  line-height: 1.21;
+  letter-spacing: 0.09em;
+  padding-left: 0.09em;
+  color: #123d32;
+}
+@supports (background-clip: text) {
+  .home h1,
+  .learning:not(.presenting) h1,
+  .showcase.learning h2 {
+    background: linear-gradient(
+      112deg,
+      #083830 10%,
+      #105541 50%,
+      #566a30 75%,
+      #ac5b07 98%
+    );
+    background-clip: text;
+    color: transparent;
+  }
+  .hardware h1,
+  .hardware h2 {
+    background: linear-gradient(165deg, #fff 32%, #becfce 59%, #f5d297 91%);
+    background-clip: text;
+    color: transparent;
+  }
+}
+.home p {
+  color: #253d32;
+  text-shadow: 0 1px 14px #fffc;
+}
+.home .links,
+.learning .links {
+  color: #0b4e3e;
+  font-weight: 500;
+}
+.home .heroText p {
+  letter-spacing: 0.125em;
+  padding-left: 0.125em;
+  font-size: clamp(20px, 1.63vw, 28px);
+}
+.hardware .product:before {
+  mask-image: radial-gradient(
+    ellipse 50% 50% at center,
+    #000 52%,
+    transparent 100%
+  );
+  position: absolute;
+  content: "";
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 91%, #020405aa 0%, transparent 32%),
+    radial-gradient(ellipse at 74% 65%, #9c69351f, transparent 47%),
+    radial-gradient(ellipse at 29% 24%, #7694ad27, transparent 53%);
+  pointer-events: none;
 }
 .home p,
 .showcase p {
@@ -250,9 +319,9 @@ footer a:hover {
   color: #f5f5f7;
   background: radial-gradient(
     ellipse at 50% 76%,
-    #242a27,
-    #101211 65%,
-    #090b0a
+    #212e34,
+    #0d1419 65%,
+    #06090b
   );
 }
 .hardware .product {
@@ -270,7 +339,7 @@ footer a:hover {
   color: #b5bcb9;
 }
 .learning {
-  background: linear-gradient(#f7f7f4, #fffae9 56%, #d0bc7c);
+  background: linear-gradient(110deg, #d5e6e3 0%, #fbf4e4 63%, #ede2ca);
 }
 .unavailable {
   position: absolute;
@@ -533,7 +602,7 @@ button:disabled {
   right: 2%;
 }
 .study.hardware {
-  background: radial-gradient(ellipse at 73% 50%, #2b302f, #0e1111 63%);
+  background: radial-gradient(ellipse at 73% 50%, #232f34, #060a0e 63%);
 }
 .study.learning {
   align-items: flex-start;
@@ -548,6 +617,7 @@ button:disabled {
 }
 .study.learning .product {
   height: 86%;
+  mask-image: linear-gradient(transparent, black 29%);
   bottom: 0;
   width: 100%;
 }
@@ -728,7 +798,7 @@ output {
     gap: 5px;
   }
   .brand svg {
-    width: 26px;
+    width: 31px;
   }
   nav {
     display: none;
@@ -755,10 +825,10 @@ output {
     padding-top: clamp(62px, 11svh, 108px);
   }
   .home h1 {
-    font-size: clamp(44px, 11.9vw, 62px);
+    font-size: clamp(51px, 14.6vw, 76px);
   }
-  .home p {
-    font-size: 21px;
+  .home .heroText p {
+    font-size: clamp(17px, 4.92vw, 22px);
     margin-top: 14px;
   }
   .links {
@@ -838,7 +908,7 @@ output {
     height: 52%;
   }
   .study.hardware {
-    background: radial-gradient(ellipse at 50% 75%, #2b312d, #101211 64%);
+    background: radial-gradient(ellipse at 50% 75%, #232f34, #060a0e 64%);
   }
   .tabs,
   .study .actions {
